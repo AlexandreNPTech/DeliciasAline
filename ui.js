@@ -1,0 +1,32 @@
+window.UI=(function(){
+const St=window.Store,D=window.DATA,R=St.R;
+const $=(q,r)=>(r||document).querySelector(q),$$=(q,r)=>[...(r||document).querySelectorAll(q)];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const ic=(n,c)=>`<img class="ic ${c||''}" src="img/icons/${n}.svg" alt="">`;
+const icw=(n,c)=>ic(n+'-w',c);
+const stars=(r,n)=>`<span class="stars">${ic('star','s')}<b style="font-size:12.5px;margin-left:3px">${r.toFixed(1)}</b>${n?`<span class="mu sm" style="margin-left:4px">(${n})</span>`:''}</span>`;
+const stClass=s=>({Entregue:'ok',Cancelado:'bad',Pendente:'wn','Em entrega':'br',Produção:''}[s]||'');
+const stBadge=s=>`<span class="badge ${stClass(s)}">${s}</span>`;
+const toast=m=>{const t=$('#toast');t.innerHTML=ic('check-g')+esc(m);t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)};
+const catName=s=>(D.CATS.find(c=>c.s===s)||{}).n||'';
+const deadline=o=>{if(['Entregue','Cancelado'].includes(o.status))return'';const d=St.days(o.date);return d<0?'<span class="badge bad">Atrasado</span>':d===0?'<span class="badge wn">Hoje</span>':d===1?'<span class="badge">Amanhã</span>':`<span class="badge gy">em ${d} dias</span>`};
+const badges=p=>{const l=[];if(!St.active(p)||St.stock(p)<=0)l.push('<span class="badge gy">Esgotado</span>');else{if(p.badge)l.push(`<span class="badge ${p.badge==='Premium'?'br':''}">${p.badge}</span>`);if(St.stock(p)<=3)l.push('<span class="badge wn">Últimas unidades</span>')}return l.join('')};
+const card=p=>{const out=St.stock(p)<=0,fav=St.s.favs.includes(p.id);
+ return `<article class="card pc ${out?'out':''}"><a class="im" data-go="produto-${p.id}"><img src="img/${p.img}" alt="${esc(p.name)}" loading="lazy"><div class="bg">${badges(p)}</div></a><button class="fv" data-act="fav" data-id="${p.id}" aria-label="Favoritar" aria-pressed="${fav}">${ic(fav?'heart-fill':'heart')}</button><div class="bd2"><div class="rt">${stars(p.rt,p.rv)}</div><a class="nm" data-go="produto-${p.id}">${esc(p.name)}</a><div class="mu sm">${esc(p.sub)}</div><div class="row sp" style="margin-top:auto;padding-top:8px"><div class="pr">${p.sizes?'<span class="mu sm" style="font-weight:500">a partir de </span>':''}${R(St.price(p))}</div><button class="btn s" data-act="${p.sizes||p.flavors?'view':'add'}" data-id="${p.id}" ${out?'disabled':''}>${p.sizes||p.flavors?'Escolher':'Adicionar'}</button></div></div></article>`};
+const crumb=(...a)=>`<nav class="crumb" aria-label="Breadcrumb"><a data-go="home">Início</a>${a.map(([l,h])=>`<span>›</span>${h?`<a data-go="${h}">${l}</a>`:`<b style="color:var(--br)">${l}</b>`}`).join('')}</nav>`;
+const timeline=o=>{const i=St.stepIdx(o);if(o.status==='Cancelado')return'<span class="badge bad">Pedido cancelado</span>';return `<div class="tl">${St.STEPS.map((l,k)=>`<div class="p ${k<i?'dn':k===i?'cu':''}"><i>${k<i?icw('check','s'):''}</i>${l}</div>`).join('')}</div>`};
+const faq=(l)=>l.map(([q,a])=>`<details class="acc"><summary>${q}</summary><div class="ab">${a}</div></details>`).join('');
+// painéis
+const over=()=>$('#over');
+let last=null;
+const remember=()=>{const a=document.activeElement;if(a&&a!==document.body&&!$('#drawer').contains(a)&&!$('#modal').contains(a))last=a};
+const restore=()=>{if($('#drawer').classList.contains('on')||$('#modal').classList.contains('on'))return;if(last&&last.isConnected)last.focus({preventScroll:true});last=null};
+const focusIn=box=>setTimeout(()=>{const f=box.querySelector('input,button,a[href],[tabindex="0"]');if(f)f.focus({preventScroll:true})},60);
+const openDrawer=(html,left)=>{remember();const d=$('#drawer');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');focusIn(d);d.className='drawer'+(left?' left':'');d.innerHTML=html;requestAnimationFrame(()=>d.classList.add('on'));over().classList.add('on');document.body.classList.add('lock')};
+const closeDrawer=()=>{$('#drawer').classList.remove('on');if(!$('#modal').classList.contains('on')){over().classList.remove('on');document.body.classList.remove('lock')}restore()};
+const openModal=h=>{const m=$('#modal');m.innerHTML=`<div class="mc" role="dialog" aria-modal="true"><button class="ib x" data-act="closeM" aria-label="Fechar">${ic('close')}</button>${h}</div>`;remember();m.classList.add('on');document.body.classList.add('lock');focusIn(m)};
+const closeModal=()=>{$('#modal').classList.remove('on');if(!$('#drawer').classList.contains('on'))document.body.classList.remove('lock');restore()};
+const copy=t=>{try{navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast('Copiado!')};
+return{$,$$,esc,norm,ic,icw,stars,stBadge,toast,catName,deadline,badges,card,crumb,timeline,faq,openDrawer,closeDrawer,openModal,closeModal,copy,R};
+})();
