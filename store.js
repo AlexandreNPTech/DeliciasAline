@@ -49,11 +49,11 @@ const setStatus=(o,st)=>{const was=o.status,ts=new Date().toLocaleString('pt-BR'
  if(st==='Cancelado'&&was!=='Cancelado'&&!o.restocked&&o.items.every(i=>i.n!=null)){o.items.forEach(i=>{s.stock[i.id]=stock(prod(i.id))+i.n});o.restocked=true;o.log.push(ts+' - Estoque devolvido');return 'Estoque devolvido'}
  if(was==='Cancelado'&&st!=='Cancelado'&&o.restocked){o.items.forEach(i=>{s.stock[i.id]=Math.max(0,stock(prod(i.id))-i.n)});o.restocked=false;o.log.push(ts+' - Estoque reservado novamente');return 'Estoque reservado novamente'}
  return ''};
-const CFG={NTFY:'',EJ:{service:'',template:'',key:''}};
+const CFG={NTFY:''};
 const addrStr=a=>a&&a.street?`${a.street}, ${a.num}${a.comp?' - '+a.comp:''}, ${a.district}, ${a.city}/${a.uf} - CEP ${a.cep}`:'';
 const notify=o=>{const body=`Cliente: ${o.name} (${o.phone})\nEntrega: ${fd(o.date)}, ${slot(o.time)}\nEndereço: ${o.address}\n\nItens:\n${lines(o)}\n\nTotal: ${R(o.total)}${o.notes?'\nObs: '+o.notes:''}`;
  if(CFG.NTFY)try{fetch('https://ntfy.sh/'+CFG.NTFY,{method:'POST',headers:{Title:'Novo pedido #'+o.id,Priority:'high',Tags:'bell,cake'},body}).catch(()=>{})}catch(e){}
- const e=CFG.EJ;if(e.service&&e.template&&e.key)try{fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:e.service,template_id:e.template,user_id:e.key,template_params:{to_email:o.email,to_name:o.name,order_id:o.id,message:msgConfirm(o)}})}).catch(()=>{})}catch(x){}};
+};
 const kpis=()=>{const act=s.orders.filter(o=>!['Entregue','Cancelado'].includes(o.status));const val=s.orders.filter(o=>o.status!=='Cancelado');return{fat:6480+s.sales,act:act.length,ticket:val.length?val.reduce((a,o)=>a+o.total,0)/val.length:0,crit:D.P.filter(p=>stock(p)<=3).length}};
 return{WA,EMAIL,msgToShop,setStatus,short,slot,s,save,reset,R,fd,prod,price,active,stock,unit,units,label,sub,disc,frete,total,cnt,today,days,lines,wa,addCart,maxQ,msgConfirm,TPL,STEPS,stepIdx,createOrder,kpis,ou,FRETE,FREE,COUPON,CFG,addrStr,notify};
 })();
